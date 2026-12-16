@@ -31,3 +31,14 @@ opt.clipboard = "unnamedplus"
 
 opt.termguicolors = true
 
+-- インサートモードを抜けたら英数入力に戻す（macism が必要）
+if vim.fn.executable("macism") == 1 then
+	vim.api.nvim_create_autocmd("InsertLeave", {
+		callback = function()
+			vim.fn.jobstart({ "macism", "com.apple.inputmethod.Kotoeri.RomajiTyping.Roman" })
+		end,
+	})
+end
+
+-- Neovim は .mdx を検出せず conf 扱いになるため、markdown として開く
+vim.filetype.add({ extension = { mdx = "markdown" } })
