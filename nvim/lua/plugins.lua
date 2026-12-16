@@ -19,6 +19,9 @@ require("jetpack.packer").add({
   { "okuuva/auto-save.nvim" },
   { "nvim-treesitter/nvim-treesitter", lazy = false, run = ":TSUpdate" },
   { "MeanderingProgrammer/render-markdown.nvim" },
+  { "HakonHarnes/img-clip.nvim" },
+  { "3rd/image.nvim" },
+  { "lervag/vimtex", lazy = false },
   { "neovim/nvim-lspconfig" },
   { "mason-org/mason.nvim" },
   { "mason-org/mason-lspconfig.nvim" },
@@ -34,6 +37,18 @@ require("jetpack.packer").add({
 })
 
 local jetpack = require("jetpack")
+
+-- jetpack は runtimepath の末尾に追加するため、標準の ftplugin/tex.vim が先に読まれて vimtex が無効になる。先頭に移して防ぐ
+local vimtex_path = vim.fn.stdpath("data") .. "/site/pack/jetpack/opt/vimtex/"
+vim.opt.runtimepath:remove(vimtex_path)
+vim.opt.runtimepath:prepend(vimtex_path)
+
+-- 既定は ~/.latexmkrc の uplatex + dvipdfmx。`%! TEX program = lualatex` を書いたファイルだけ lualatex でビルドする
+vim.g.vimtex_compiler_latexmk_engines = {
+	_ = "-pdfdvi",
+	lualatex = "-lualatex",
+}
+vim.g.vimtex_view_method = "skim"
 
 for _, name in ipairs(jetpack.names()) do
 	if not jetpack.tap(name) then
@@ -106,19 +121,56 @@ require("auto-save").setup({
 	end,
 })
 
-require("nvim-treesitter").install({ "html", "latex", "yaml" })
+require("nvim-treesitter").install({ "html", "latex", "yaml", "astro", "typescript", "css" })
 
 require("render-markdown").setup()
+
+require("img-clip").setup({
+	default = {
+		relative_to_current_file = true,
+	},
+})
+
+-- Ghostty は kitty graphics protocol に対応している。luarock の magick を避け、ImageMagick の CLI で画像を変換する
+require("image").setup({
+	backend = "kitty",
+	processor = "magick_cli",
+})
 
 require("mason").setup()
 
 require("mason-lspconfig").setup({
-	ensure_installed = { "lua_ls" },
+	ensure_installed = { "lua_ls", "texlab", "gopls" },
 })
 
 -- npm を使わないため、以下のサーバーは mason ではなく pnpm でグローバルに導入する
--- pnpm add -g typescript vscode-langservers-extracted @olrtg/emmet-language-server
-vim.lsp.enable({ "tsc", "html", "cssls", "emmet_language_server" })
+-- pnpm add -g typescript vscode-langservers-extracted @olrtg/emmet-language-server @astrojs/language-server
+vim.lsp.enable({ "tsc", "html", "cssls", "emmet_language_server", "astro" })
+
+-- vize はプロジェクトの devDependencies に入れる前提。モノレポに備えて上の階層の node_modules/.bin まで探し、なければ PATH を使う
+local function find_vize(root)
+	local dirs = { root }
+	for dir in vim.fs.parents(root) do
+		table.insert(dirs, dir)
+	end
+	for _, dir in ipairs(dirs) do
+		local path = dir .. "/node_modules/.bin/vize"
+		if vim.fn.executable(path) == 1 then
+			return path
+		end
+	end
+	return "vize"
+end
+
+vim.lsp.config("vize", {
+	cmd = function(dispatchers, config)
+		local vize = find_vize(config.root_dir or vim.fn.getcwd())
+		return vim.lsp.rpc.start({ vize, "lsp" }, dispatchers)
+	end,
+	filetypes = { "vue" },
+	root_markers = { "package.json", ".git" },
+})
+vim.lsp.enable({ "vize" })
 
 require("python-lsp")
 
@@ -139,6 +191,13 @@ require("blink.cmp").setup({
 })
 
 require("nvim-autopairs").setup()
+
+-- LaTeX の数式は $ ではなく \( \) と \[ \] を使う
+local Rule = require("nvim-autopairs.rule")
+require("nvim-autopairs").add_rules({
+	Rule("\\(", "\\)", "tex"),
+	Rule("\\[", "\\]", "tex"),
+})
 
 require("telescope").load_extension("fzf")
 
