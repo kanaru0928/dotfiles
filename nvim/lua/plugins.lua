@@ -33,7 +33,8 @@ require("jetpack.packer").add({
   { "nvim-telescope/telescope.nvim" },
   { "nvim-telescope/telescope-fzf-native.nvim", run = "make" },
   { "pwntester/octo.nvim" },
-  { "coder/claudecode.nvim" }
+  { "coder/claudecode.nvim" },
+  { "emela-lang/emela", rtp = "editors/nvim" }
 })
 
 local jetpack = require("jetpack")
@@ -171,6 +172,13 @@ vim.lsp.config("vize", {
 	root_markers = { "package.json", ".git" },
 })
 vim.lsp.enable({ "vize" })
+
+vim.lsp.config("emela", {
+	cmd = { "emela", "lsp" },
+	filetypes = { "emela" },
+	root_markers = { "Pome.toml", ".git" },
+})
+vim.lsp.enable({ "emela" })
 
 require("python-lsp")
 
