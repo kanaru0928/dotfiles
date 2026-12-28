@@ -19,6 +19,9 @@ github = "romkatv/zsh-defer"
 
 [templates]
 defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
+zcompile = """
+{% for file in files %}[[ "{{ file }}.zwc" -nt "{{ file }}" ]] || zcompile "{{ file }}"
+{% endfor %}"""
 
 [plugins.catppuccin_mocha-zsh-syntax-highlighting]
 github = "catppuccin/zsh-syntax-highlighting"
@@ -47,3 +50,6 @@ apply = ["defer"]
 [plugins.zsh-z]
 github = "agkozak/zsh-z"
 
+[plugins.yamato]
+github = "kanaru0928/yamato.zsh"
+apply = ["zcompile", "source"]
