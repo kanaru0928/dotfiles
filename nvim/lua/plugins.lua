@@ -34,7 +34,9 @@ require("jetpack.packer").add({
   { "nvim-telescope/telescope-fzf-native.nvim", run = "make" },
   { "pwntester/octo.nvim" },
   { "coder/claudecode.nvim" },
-  { "emela-lang/emela", rtp = "editors/nvim" }
+  { "emela-lang/emela", rtp = "editors/nvim" },
+  { "vim-denops/denops.vim" },
+  { "vim-skk/skkeleton" }
 })
 
 local jetpack = require("jetpack")
@@ -208,6 +210,16 @@ require("nvim-autopairs").add_rules({
 })
 
 require("telescope").load_extension("fzf")
+
+-- skkeleton は denops 経由で動くため deno が必要。辞書は ~/.skk/SKK-JISYO.L に手動で置く
+vim.api.nvim_create_autocmd("User", {
+	pattern = "skkeleton-initialize-pre",
+	callback = function()
+		vim.fn["skkeleton#config"]({
+			globalDictionaries = { vim.fn.expand("~/.skk/SKK-JISYO.L") },
+		})
+	end,
+})
 
 require("octo").setup({
 	picker_config = {
